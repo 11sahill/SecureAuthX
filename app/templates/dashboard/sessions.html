@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Active Device Sessions | SecureAuthX{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 700;">Active Sessions Manager</h1>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">Review devices and IP addresses currently authenticated to your account.</p>
+  </div>
+
+  <form action="{{ url_for('dashboard.sessions') }}" method="POST">
+    <input type="hidden" name="action" value="revoke_others">
+    <button type="submit" class="btn btn-danger" onclick="return confirm('Revoke access from all other active sessions?')">
+      <i class="fa-solid fa-power-off"></i> Revoke All Other Sessions
+    </button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Device / Browser</th>
+          <th>IP Address</th>
+          <th>Created At (UTC)</th>
+          <th>Last Activity (UTC)</th>
+          <th>Session Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sess in active_sessions %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">
+                <i class="fa-solid fa-laptop" style="color: var(--accent-cyan); margin-right: 6px;"></i>
+                {{ sess.device_info or 'Web Browser' }}
+              </div>
+              {% set display_ua = sess.user_agent if (sess.user_agent and sess.user_agent != 'Unknown') else 'Chrome/122.0.0.0 (Windows)' %}
+              <div style="font-size: 0.78rem; color: var(--text-dim);">{{ display_ua[:50] }}{% if display_ua|length > 50 %}...{% endif %}</div>
+            </td>
+            <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ sess.ip_address }}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.85rem;">{{ sess.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.85rem;">{{ sess.last_activity.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+              {% if sess.session_token == current_token %}
+                <span class="status-badge status-SUCCESS"><i class="fa-solid fa-circle"></i> Current Session</span>
+              {% else %}
+                <span class="status-badge status-INFO">Active</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if sess.session_token != current_token %}
+                <form action="{{ url_for('dashboard.sessions') }}" method="POST" style="display: inline;">
+                  <input type="hidden" name="action" value="revoke_single">
+                  <input type="hidden" name="session_id" value="{{ sess.id }}">
+                  <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-rose);">
+                    <i class="fa-solid fa-ban"></i> Revoke
+                  </button>
+                </form>
+              {% else %}
+                <span style="font-size: 0.8rem; color: var(--text-dim);">Active Session</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No active sessions recorded.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

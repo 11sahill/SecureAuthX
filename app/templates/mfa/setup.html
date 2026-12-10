@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Setup Google Authenticator MFA | SecureAuthX{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="max-width: 580px;">
+  <div class="card">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div class="brand-icon" style="margin: 0 auto 12px; width: 56px; height: 56px; font-size: 1.8rem; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+      <h1 class="card-title">Setup Google Authenticator 2FA</h1>
+      <p class="card-subtitle">Enhance your account security with Time-based One-Time Password (TOTP) MFA.</p>
+    </div>
+
+    <!-- Step 1: Scan QR Code -->
+    <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px; text-align: center;">
+      <div style="font-weight: 700; font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 12px;">
+        STEP 1: Scan QR Code with Authenticator App
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+        Open Google Authenticator, Authy, or Microsoft Authenticator on your mobile device and scan this QR code:
+      </p>
+
+      <div class="qr-box">
+        <img src="{{ qr_code_img }}" alt="TOTP MFA QR Code">
+      </div>
+
+      <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">
+        Manual Secret Key: <br>
+        <code style="font-family: var(--font-mono); color: var(--accent-cyan); font-size: 1.1rem; background: var(--bg-primary); padding: 4px 12px; border-radius: 4px; display: inline-block; margin-top: 6px; letter-spacing: 2px;" id="secret-key">{{ secret }}</code>
+        <button type="button" onclick="copyToClipboard('{{ secret }}', 'copy-btn')" id="copy-btn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem; margin-left: 8px;">
+          <i class="fa-solid fa-copy"></i> Copy Key
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Verification Code -->
+    <form action="{{ url_for('mfa.setup') }}" method="POST">
+      <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 20px;">
+        <div style="font-weight: 700; font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 12px; text-align: center;">
+          STEP 2: Enter 6-Digit Code to Confirm
+        </div>
+
+        <div class="form-group">
+          <input type="text" id="totp_code" name="totp_code" class="form-control form-control-mono" 
+                 placeholder="000000" maxlength="8" required
+                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);"
+                 style="font-size: 1.8rem; text-align: center; letter-spacing: 10px; font-weight: 700; color: var(--accent-cyan);" autofocus>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="fa-solid fa-shield-check"></i> Verify & Enable MFA
+        </button>
+      </div>
+    </form>
+
+    <div style="text-align: center; margin-top: 20px;">
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary" style="font-size: 0.85rem;">
+        <i class="fa-solid fa-xmark"></i> Cancel Setup
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

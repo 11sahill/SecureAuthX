@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Emergency Recovery Codes | SecureAuthX{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="max-width: 680px;">
+  <div class="card auth-card" style="padding: 36px 32px;">
+    <div class="auth-header" style="margin-bottom: 28px;">
+      <div class="brand-icon auth-icon" style="background: linear-gradient(135deg, var(--accent-amber), var(--accent-rose));">
+        <i class="fa-solid fa-life-ring"></i>
+      </div>
+      <h1 class="card-title" style="background: linear-gradient(135deg, #FFFFFF 40%, var(--accent-cyan)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Emergency Backup Recovery Codes</h1>
+      <p class="card-subtitle">Save these 8 single-use codes in a safe place. You can use them to log in if you lose your phone or 2FA app.</p>
+    </div>
+
+    <!-- Critical Security Banner -->
+    <div class="security-notice-banner">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <div>
+        <strong style="color: #FFFFFF;">CRITICAL SECURITY NOTICE:</strong> Each recovery code can only be used <u>ONCE</u>. Keep them confidential and stored in an encrypted vault.
+      </div>
+    </div>
+
+    <!-- Interactive Recovery Codes Grid -->
+    <div class="recovery-grid">
+      {% for code in codes %}
+        <div class="recovery-code-card" onclick="copySingleCode('{{ code }}', this)" title="Click to copy single code">
+          <span>{{ code }}</span>
+          <i class="fa-solid fa-copy copy-icon"></i>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Action Buttons & Added Features -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px;">
+      <a href="{{ url_for('mfa.download_codes') }}" class="btn btn-primary" style="padding: 12px 14px; font-size: 0.85rem;">
+        <i class="fa-solid fa-download"></i>
+        <span>Download (.txt)</span>
+      </a>
+
+      <button type="button" id="btn-copy-all" class="btn btn-outline-cyan" style="padding: 12px 14px; font-size: 0.85rem;" onclick="copyAllCodes()">
+        <i class="fa-solid fa-copy"></i>
+        <span>Copy All Codes</span>
+      </button>
+
+      <form action="{{ url_for('mfa.recovery_codes') }}" method="POST" style="margin: 0;">
+        <button type="submit" class="btn btn-outline-danger btn-block" style="padding: 12px 14px; font-size: 0.85rem;" onclick="return confirm('Regenerate new codes? All current unused recovery codes will be invalidated.')">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>Regenerate</span>
+        </button>
+      </form>
+    </div>
+
+    <div style="text-align: center; margin-top: 28px;">
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-hero btn-block">
+        <span>I Have Saved My Backup Codes</span>
+        <i class="fa-solid fa-circle-check"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script id="recovery-codes-data" type="application/json">
+  {{ codes|tojson|safe }}
+</script>
+<script>
+function copySingleCode(codeText, cardEl) {
+  navigator.clipboard.writeText(codeText).then(() => {
+    cardEl.classList.add('copied');
+    const icon = cardEl.querySelector('.copy-icon');
+    if (icon) icon.className = 'fa-solid fa-check copy-icon';
+    setTimeout(() => {
+      cardEl.classList.remove('copied');
+      if (icon) icon.className = 'fa-solid fa-copy copy-icon';
+    }, 2000);
+  });
+}
+
+function copyAllCodes() {
+  const codesList = JSON.parse(document.getElementById('recovery-codes-data').textContent);
+  const codes = codesList.join('\n');
+  navigator.clipboard.writeText(codes).then(() => {
+    const btn = document.getElementById('btn-copy-all');
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Copied All!</span>';
+      btn.style.borderColor = 'var(--accent-emerald)';
+      btn.style.color = '#34D399';
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 2500);
+    }
+  });
+}
+</script>
+{% endblock %}

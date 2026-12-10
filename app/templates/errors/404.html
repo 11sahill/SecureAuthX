@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}404 - Page Not Found | SecureAuthX{% endblock %}
+{% block content %}
+<div class="auth-wrapper" style="text-align: center;">
+  <div class="card">
+    <div style="font-size: 4rem; color: var(--accent-rose); font-family: var(--font-mono); font-weight: 700;">404</div>
+    <h2 class="card-title">Security Route Not Found</h2>
+    <p class="card-subtitle">The endpoint or resource you requested does not exist or has been relocated.</p>
+    <a href="{{ url_for('root') }}" class="btn btn-primary"><i class="fa-solid fa-house"></i> Return Home</a>
+  </div>
+</div>
+{% endblock %}

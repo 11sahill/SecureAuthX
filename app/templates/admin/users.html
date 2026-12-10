@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}User Administration | SecureAuthX{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 700;">User Administration</h1>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">Manage user accounts, roles, access permissions, and account locks.</p>
+  </div>
+  <a href="{{ url_for('admin.index') }}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Telemetry</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>User Info</th>
+          <th>Role</th>
+          <th>2FA Status</th>
+          <th>Account Status</th>
+          <th>Risk Level</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div style="font-weight: 600; font-size: 0.95rem;">{{ u.username }}</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">{{ u.email }}</div>
+              <div style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">ID: {{ u.id[:8] }}...</div>
+            </td>
+            <td>
+              <form action="{{ url_for('admin.users') }}" method="POST" style="display: inline;">
+                <input type="hidden" name="action" value="change_role">
+                <input type="hidden" name="user_id" value="{{ u.id }}">
+                <select name="role_name" onchange="this.form.submit()" class="form-control" style="padding: 4px 8px; font-size: 0.82rem; width: auto; display: inline-block;">
+                  {% for r in roles %}
+                    <option value="{{ r.name }}" {% if u.role and u.role.name == r.name %}selected{% endif %}>{{ r.name }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+            <td>
+              {% if u.mfa_enabled %}
+                <span class="status-badge status-SUCCESS"><i class="fa-solid fa-shield-check"></i> Enabled</span>
+              {% else %}
+                <span class="status-badge status-CRITICAL"><i class="fa-solid fa-triangle-exclamation"></i> Disabled</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.is_locked %}
+                <span class="status-badge status-CRITICAL"><i class="fa-solid fa-lock"></i> Locked</span>
+              {% elif not u.is_active %}
+                <span class="status-badge status-WARNING"><i class="fa-solid fa-ban"></i> Disabled</span>
+              {% else %}
+                <span class="status-badge status-SUCCESS"><i class="fa-solid fa-check"></i> Active</span>
+              {% endif %}
+            </td>
+            {% if u.risk_score > 50 %}
+              <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">
+                {{ u.risk_score }}%
+              </td>
+            {% else %}
+              <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-emerald);">
+                {{ u.risk_score }}%
+              </td>
+            {% endif %}
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <!-- Reset 2FA Toggle -->
+                {% if u.mfa_enabled %}
+                  <form action="{{ url_for('admin.users') }}" method="POST">
+                    <input type="hidden" name="action" value="reset_mfa">
+                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-cyan);" title="Reset 2FA for this user">
+                      <i class="fa-solid fa-key"></i> Reset 2FA
+                    </button>
+                  </form>
+                {% endif %}
+
+                <!-- Lock / Unlock Toggle -->
+                <form action="{{ url_for('admin.users') }}" method="POST">
+                  <input type="hidden" name="action" value="toggle_lock">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  {% if u.is_locked %}
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-emerald);">
+                      <i class="fa-solid fa-lock-open"></i> Unlock
+                    </button>
+                  {% else %}
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-amber);">
+                      <i class="fa-solid fa-lock"></i> Lock
+                    </button>
+                  {% endif %}
+                </form>
+
+                <!-- Enable / Disable Toggle -->
+                <form action="{{ url_for('admin.users') }}" method="POST">
+                  <input type="hidden" name="action" value="toggle_active">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  {% if u.is_active %}
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-rose);">
+                      <i class="fa-solid fa-user-slash"></i> Disable
+                    </button>
+                  {% else %}
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem; color: var(--accent-cyan);">
+                      <i class="fa-solid fa-user-check"></i> Enable
+                    </button>
+                  {% endif %}
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

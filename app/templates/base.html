@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SecureAuthX - Advanced Multi-Factor Authentication Platform{% endblock %}</title>
+  
+  <!-- CSS & Typography -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js for Admin Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <a href="{{ url_for('root') }}" class="navbar-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <span>SecureAuthX</span>
+    </a>
+    
+    <ul class="nav-links">
+      {% if current_user %}
+        <li><a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}"><i class="fa-solid fa-chart-line"></i> Dashboard</a></li>
+        <li><a href="{{ url_for('dashboard.sessions') }}" class="nav-link {% if request.endpoint == 'dashboard.sessions' %}active{% endif %}"><i class="fa-solid fa-laptop-code"></i> Active Sessions</a></li>
+        
+        {% if current_user.role.name in ['ADMIN', 'AUDITOR'] %}
+          <li><a href="{{ url_for('admin.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}"><i class="fa-solid fa-user-shield"></i> Admin Security</a></li>
+        {% endif %}
+
+        <li><a href="{{ url_for('dashboard.profile') }}" class="nav-link {% if request.endpoint == 'dashboard.profile' %}active{% endif %}"><i class="fa-solid fa-user-gear"></i> Profile</a></li>
+        
+        <li>
+          <div class="user-badge">
+            <i class="fa-solid fa-circle-user"></i>
+            <span>{{ current_user.username }}</span>
+            <span class="role-pill role-{{ current_user.role.name|lower }}">{{ current_user.role.name }}</span>
+          </div>
+        </li>
+        <li><a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+      {% else %}
+        <li><a href="{{ url_for('auth.login') }}" class="btn btn-outline-cyan" style="padding: 8px 18px; font-size: 0.86rem;"><i class="fa-solid fa-right-to-bracket"></i> Login</a></li>
+        <li><a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="padding: 8px 18px; font-size: 0.86rem;"><i class="fa-solid fa-user-plus"></i> Register</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="main-container">
+    
+    <!-- Flash Messages & Alert Toasts -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alert-container">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <div>
+                {% if category == 'success' %}<i class="fa-solid fa-circle-check"></i>
+                {% elif category == 'danger' %}<i class="fa-solid fa-triangle-exclamation"></i>
+                {% elif category == 'warning' %}<i class="fa-solid fa-shield-cat"></i>
+                {% else %}<i class="fa-solid fa-circle-info"></i>
+                {% endif %}
+                <span style="margin-left: 8px;">{{ message }}</span>
+              </div>
+              <button onclick="this.parentElement.remove()" style="background:none; border:none; color:inherit; cursor:pointer; font-size: 1.1rem;">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Global Footer -->
+  <footer>
+    <p>&copy; 2026 SecureAuthX – Enterprise Multi-Factor Authentication & Cybersecurity Platform. Built with Python, Flask, PyOTP & SQLite/PostgreSQL.</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

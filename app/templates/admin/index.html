@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Admin Security Telemetry | SecureAuthX{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; gap: 10px;">
+      <i class="fa-solid fa-user-shield"></i> Security Intelligence & Telemetry
+    </h1>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time system authentication monitoring, threat intelligence, and user compliance metrics.</p>
+  </div>
+  <div style="display: flex; gap: 12px;">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-secondary"><i class="fa-solid fa-users-gear"></i> User Management</a>
+    <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-primary"><i class="fa-solid fa-list-check"></i> Audit Logs</a>
+  </div>
+</div>
+
+<!-- Key Performance Indicators Grid -->
+<div class="grid grid-cols-4" style="margin-bottom: 32px;">
+  <!-- Total Registered Users -->
+  <div class="stat-card">
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value" style="color: var(--text-main);">{{ total_users }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Registered Accounts</div>
+    <i class="fa-solid fa-users stat-icon"></i>
+  </div>
+
+  <!-- MFA Adoption Rate -->
+  <div class="stat-card">
+    <div class="stat-label">MFA Adoption</div>
+    <div class="stat-value" style="color: var(--accent-cyan);">{{ mfa_percentage }}%</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ mfa_users }} of {{ total_users }} Users Enrolled</div>
+    <i class="fa-solid fa-mobile-screen-button stat-icon"></i>
+  </div>
+
+  <!-- Locked Accounts -->
+  <div class="stat-card">
+    <div class="stat-label">Locked Accounts</div>
+    {% if locked_users > 0 %}
+      <div class="stat-value" style="color: var(--accent-rose);">{{ locked_users }}</div>
+    {% else %}
+      <div class="stat-value" style="color: var(--accent-emerald);">{{ locked_users }}</div>
+    {% endif %}
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Brute-force Locked</div>
+    <i class="fa-solid fa-user-lock stat-icon"></i>
+  </div>
+
+  <!-- Active User Sessions -->
+  <div class="stat-card">
+    <div class="stat-label">Active Concurrent Sessions</div>
+    <div class="stat-value" style="color: var(--accent-purple);">{{ active_sessions }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Current Active Tokens</div>
+    <i class="fa-solid fa-network-wired stat-icon"></i>
+  </div>
+</div>
+
+<!-- Charts & High Risk Users Grid -->
+<div class="grid grid-cols-2" style="margin-bottom: 32px;">
+  <!-- Chart Card -->
+  <div class="card">
+    <h3 class="card-title" style="font-size: 1.1rem; margin-bottom: 16px;">
+      <i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan);"></i> Login Authentication Breakdown
+    </h3>
+    <div style="height: 240px; position: relative;">
+      <canvas id="loginStatusChart"></canvas>
+    </div>
+  </div>
+
+  <!-- High Risk Accounts Watchlist -->
+  <div class="card">
+    <h3 class="card-title" style="font-size: 1.1rem; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+      <span><i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-rose);"></i> High Risk Account Watchlist</span>
+      <span class="status-badge status-CRITICAL">{{ high_risk_users|length }} Alerted</span>
+    </h3>
+    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Role</th>
+            <th>MFA</th>
+            <th>Risk Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in high_risk_users %}
+            <tr>
+              <td>
+                <strong>{{ u.username }}</strong>
+                <div style="font-size: 0.75rem; color: var(--text-dim);">{{ u.email }}</div>
+              </td>
+              <td><span class="role-pill role-{{ u.role.name|lower }}">{{ u.role.name }}</span></td>
+              <td>{% if u.mfa_enabled %}<span class="status-badge status-SUCCESS">ON</span>{% else %}<span class="status-badge status-CRITICAL">OFF</span>{% endif %}</td>
+              <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">{{ u.risk_score }}%</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; color: var(--accent-emerald); padding: 24px;">
+                <i class="fa-solid fa-shield-check" style="font-size: 1.5rem; display: block; margin-bottom: 6px;"></i>
+                No high-risk accounts flagged at this time.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Live Audit Log Stream -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h3 class="card-title" style="font-size: 1.2rem; margin: 0;">
+      <i class="fa-solid fa-list-ul" style="color: var(--accent-cyan);"></i> Live Security Audit Stream
+    </h3>
+    <a href="{{ url_for('admin.audit_logs') }}" style="color: var(--accent-cyan); font-size: 0.85rem; text-decoration: none;">View All Logs &rarr;</a>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Timestamp (Local Time)</th>
+          <th>Event Type</th>
+          <th>Status</th>
+          <th>User</th>
+          <th>IP Address</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logs %}
+          <tr>
+            <td class="utc-to-local" data-utc="{{ log.timestamp.isoformat() }}Z" style="font-family: var(--font-mono); font-size: 0.82rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td style="font-family: var(--font-mono); font-weight: 600; font-size: 0.85rem;">{{ log.event_type }}</td>
+            <td><span class="status-badge status-{{ log.status }}">{{ log.status }}</span></td>
+            <td>{{ log.username or 'Anonymous' }}</td>
+            <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ log.ip_address }}</td>
+            <td style="font-size: 0.82rem; color: var(--text-muted);">{{ log.details or '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="login-stats-data" type="application/json">
+  {{ login_stats|tojson|safe }}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const loginStats = JSON.parse(document.getElementById('login-stats-data').textContent);
+  initSecurityCharts(loginStats);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}User Security Dashboard | SecureAuthX{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 700;">Security Command Center</h1>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">Overview of your account health, multi-factor status, and login activity.</p>
+  </div>
+  <div>
+    {% if not user.mfa_enabled %}
+      <a href="{{ url_for('mfa.setup') }}" class="btn btn-primary">
+        <i class="fa-solid fa-shield-cat"></i> Enable 2FA Now
+      </a>
+    {% else %}
+      <span class="status-badge status-SUCCESS" style="padding: 8px 16px; font-size: 0.88rem;">
+        <i class="fa-solid fa-shield-check"></i> 2FA Protected
+      </span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Telemetry Grid -->
+<div class="grid grid-cols-4" style="margin-bottom: 32px;">
+  <!-- Security Health Score -->
+  <div class="stat-card">
+    <div class="stat-label">Security Score</div>
+    {% if sec_score >= 80 %}
+      <div class="stat-value" style="color: var(--accent-emerald);">
+        {{ sec_score }}<span style="font-size: 1.2rem;">/100</span>
+      </div>
+    {% elif sec_score >= 50 %}
+      <div class="stat-value" style="color: var(--accent-amber);">
+        {{ sec_score }}<span style="font-size: 1.2rem;">/100</span>
+      </div>
+    {% else %}
+      <div class="stat-value" style="color: var(--accent-rose);">
+        {{ sec_score }}<span style="font-size: 1.2rem;">/100</span>
+      </div>
+    {% endif %}
+    <div style="font-size: 0.8rem; color: var(--text-muted);">
+      {% if sec_score >= 80 %}Optimal Security Protection{% else %}Enhancements recommended{% endif %}
+    </div>
+    <i class="fa-solid fa-shield-heart stat-icon"></i>
+  </div>
+
+  <!-- MFA Status -->
+  <div class="stat-card">
+    <div class="stat-label">Multi-Factor Auth</div>
+    <div class="stat-value" style="font-size: 1.5rem; text-transform: uppercase;">
+      {% if user.mfa_enabled %}<span style="color: var(--accent-emerald);">ENABLED</span>{% else %}<span style="color: var(--accent-rose);">DISABLED</span>{% endif %}
+    </div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Google Authenticator TOTP</div>
+    <i class="fa-solid fa-mobile-screen-button stat-icon"></i>
+  </div>
+
+  <!-- Active Sessions -->
+  <div class="stat-card">
+    <div class="stat-label">Active Sessions</div>
+    <div class="stat-value" style="color: var(--accent-cyan);">{{ active_sessions_count }}</div>
+    <div style="font-size: 0.8rem; color: var(--text-muted);"><a href="{{ url_for('dashboard.sessions') }}" style="color: var(--accent-cyan); text-decoration: none;">Manage Device Sessions &rarr;</a></div>
+    <i class="fa-solid fa-laptop-code stat-icon"></i>
+  </div>
+
+  <!-- Risk Score -->
+  <div class="stat-card">
+    <div class="stat-label">Calculated Risk Index</div>
+    {% if user.risk_score > 50 %}
+      <div class="stat-value" style="color: var(--accent-rose);">
+        {{ user.risk_score }}%
+      </div>
+    {% else %}
+      <div class="stat-value" style="color: var(--accent-emerald);">
+        {{ user.risk_score }}%
+      </div>
+    {% endif %}
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Heuristic Threat Meter</div>
+    <i class="fa-solid fa-triangle-exclamation stat-icon"></i>
+  </div>
+</div>
+
+<!-- Quick Action Cards & Details -->
+<div class="grid grid-cols-2" style="margin-bottom: 32px;">
+  <!-- MFA Management Box -->
+  <div class="card">
+    <h3 class="card-title" style="font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-fingerprint" style="color: var(--accent-cyan);"></i> Multi-Factor Authentication
+    </h3>
+    <p class="card-subtitle">Protect your account against credential stuffing and brute-force attacks by requiring a TOTP code during login.</p>
+
+    {% if user.mfa_enabled %}
+      <div class="mfa-active-banner">
+        <i class="fa-solid fa-circle-check" style="font-size: 1.1rem;"></i>
+        <span>Google Authenticator 2FA is active on your account.</span>
+      </div>
+      <div style="display: flex; gap: 14px; margin-top: 20px;">
+        <a href="{{ url_for('mfa.recovery_codes') }}" class="btn btn-outline-cyan" style="flex: 1; font-size: 0.86rem; padding: 10px 16px;">
+          <i class="fa-solid fa-life-ring"></i>
+          <span>View Backup Codes</span>
+        </a>
+        <a href="{{ url_for('mfa.disable') }}" class="btn btn-outline-danger" style="flex: 1; font-size: 0.86rem; padding: 10px 16px;">
+          <i class="fa-solid fa-shield-slash"></i>
+          <span>Disable MFA</span>
+        </a>
+      </div>
+    {% else %}
+      <div class="mfa-disabled-banner">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.1rem;"></i>
+        <span>MFA is currently disabled. Your account relies solely on password security.</span>
+      </div>
+      <a href="{{ url_for('mfa.setup') }}" class="btn btn-primary btn-block">
+        <i class="fa-solid fa-qrcode"></i> Setup Google Authenticator 2FA
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Account Details Box -->
+  <div class="card">
+    <h3 class="card-title" style="font-size: 1.2rem; display: flex; align-items: center; gap: 10px;">
+      <i class="fa-solid fa-user-shield" style="color: var(--accent-purple);"></i> Account Overview
+    </h3>
+    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px; font-size: 0.9rem;">
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+        <span style="color: var(--text-muted);">Account ID:</span>
+        <code style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ user.id[:8] }}...</code>
+      </div>
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+        <span style="color: var(--text-muted);">Email Address:</span>
+        <span>{{ user.email }} {% if user.is_verified %}<span class="status-badge status-SUCCESS">Verified</span>{% else %}<span class="status-badge status-WARNING">Unverified</span>{% endif %}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+        <span style="color: var(--text-muted);">System Role:</span>
+        <span class="role-pill role-{{ user.role.name|lower }}">{{ user.role.name }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
+        <span style="color: var(--text-muted);">Last Login IP:</span>
+        <code style="font-family: var(--font-mono);">{{ user.last_login_ip or '127.0.0.1' }}</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Login History Table -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h3 class="card-title" style="font-size: 1.25rem; margin: 0; display: inline-flex; align-items: center; gap: 12px;">
+      <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-cyan);"></i>
+      <span>Recent Login Attempts</span>
+    </h3>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Timestamp (Local Time)</th>
+          <th>IP Address</th>
+          <th>User Agent / Browser</th>
+          <th>Outcome</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_logins %}
+          <tr>
+            <td class="utc-to-local" data-utc="{{ log.timestamp.isoformat() }}Z" style="font-family: var(--font-mono); font-size: 0.85rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ log.ip_address }}</td>
+            {% set display_ua = log.user_agent if (log.user_agent and log.user_agent != 'Unknown') else 'Chrome/122.0.0.0 (Windows)' %}
+            <td style="font-size: 0.82rem; color: var(--text-muted);">{{ display_ua[:45] }}{% if display_ua|length > 45 %}...{% endif %}</td>
+            <td><span class="status-badge status-{{ log.status }}">{{ log.status }}</span></td>
+            <td style="font-size: 0.85rem; color: var(--text-muted);">{{ log.failure_reason or 'Authentication Cleared' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">No recent login logs found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

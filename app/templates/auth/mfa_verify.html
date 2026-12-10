@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}2FA Authentication Required | SecureAuthX{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card auth-card">
+    <div class="auth-header">
+      <div class="brand-icon auth-icon">
+        <i class="fa-solid fa-mobile-screen-button"></i>
+      </div>
+      <h1 class="card-title">2FA Authentication</h1>
+      <p class="card-subtitle">Open your Google Authenticator or TOTP app and enter the 6-digit code.</p>
+    </div>
+
+    <!-- Main TOTP Form -->
+    <form action="{{ url_for('auth.mfa_verify') }}" method="POST" id="totp-form" class="auth-form">
+      <div class="form-group" style="margin-bottom: 24px;">
+        <label class="form-label" for="totp_code" style="text-align: center; display: block; margin-bottom: 12px;">6-Digit Security Code</label>
+        <input type="text" id="totp_code" name="totp_code" class="form-control otp-input-field" 
+               placeholder="123456" maxlength="8" autocomplete="one-time-code"
+               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);"
+               autofocus required>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-hero">
+        <span>Verify & Access Account</span>
+        <i class="fa-solid fa-shield-check"></i>
+      </button>
+    </form>
+
+    <!-- Emergency Recovery Code Link -->
+    <div style="text-align: center; margin-top: 22px;">
+      <button type="button" class="link-forgot" style="background: none; border: none; cursor: pointer; font-size: 0.85rem;" onclick="toggleRecoveryForm()">
+        <i class="fa-solid fa-life-ring"></i>
+        <span>Lost Phone? Use Emergency Recovery Code</span>
+      </button>
+    </div>
+
+    <form action="{{ url_for('auth.mfa_verify') }}" method="POST" id="recovery-form" style="display: none; margin-top: 20px;" class="auth-form">
+      <div class="form-group">
+        <label class="form-label" for="recovery_code">Single-Use Backup Recovery Code</label>
+        <input type="text" id="recovery_code" name="recovery_code" class="form-control form-control-mono" 
+               placeholder="A1B2C3D4" maxlength="8" style="text-transform: uppercase; text-align: center; font-weight: 700; font-size: 1.1rem; letter-spacing: 4px;">
+      </div>
+
+      <button type="submit" class="btn btn-danger btn-block">
+        <span>Use Emergency Recovery Code</span>
+        <i class="fa-solid fa-unlock-keyhole"></i>
+      </button>
+    </form>
+
+    <div class="auth-footer-box" style="justify-content: center;">
+      <a href="{{ url_for('auth.logout') }}" class="link-forgot">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Cancel and return to Login</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleRecoveryForm() {
+  const rf = document.getElementById('recovery-form');
+  const tf = document.getElementById('totp-form');
+  if (rf.style.display === 'none') {
+    rf.style.display = 'block';
+    tf.style.opacity = '0.35';
+    document.getElementById('recovery_code').focus();
+  } else {
+    rf.style.display = 'none';
+    tf.style.opacity = '1';
+  }
+}
+</script>
+{% endblock %}

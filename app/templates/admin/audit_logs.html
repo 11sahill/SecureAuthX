@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Audit Trail & Security Logs | SecureAuthX{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <h1 style="font-size: 1.8rem; font-weight: 700;">Immutable Security Audit Trail</h1>
+    <p style="color: var(--text-muted); font-size: 0.9rem;">Comprehensive event logs for security compliance, forensics, and incident response.</p>
+  </div>
+  <a href="{{ url_for('admin.export_audit_logs') }}" class="btn btn-primary">
+    <i class="fa-solid fa-file-csv"></i> Export CSV Report
+  </a>
+</div>
+
+<!-- Search & Filter Controls -->
+<div class="card" style="margin-bottom: 24px; padding: 20px;">
+  <form action="{{ url_for('admin.audit_logs') }}" method="GET" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+    <div style="flex: 2; min-width: 200px;">
+      <label class="form-label" style="font-size: 0.78rem;">Search Keywords</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by user, IP address, event, or details...">
+    </div>
+
+    <div style="flex: 1; min-width: 140px;">
+      <label class="form-label" style="font-size: 0.78rem;">Status Filter</label>
+      <select name="status" class="form-control">
+        <option value="">All Statuses</option>
+        <option value="SUCCESS" {% if status_filter == 'SUCCESS' %}selected{% endif %}>SUCCESS</option>
+        <option value="INFO" {% if status_filter == 'INFO' %}selected{% endif %}>INFO</option>
+        <option value="WARNING" {% if status_filter == 'WARNING' %}selected{% endif %}>WARNING</option>
+        <option value="CRITICAL" {% if status_filter == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-secondary"><i class="fa-solid fa-filter"></i> Filter</button>
+      <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-secondary" style="padding: 12px 14px;"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Audit Log Table -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Timestamp (Local Time)</th>
+          <th>Event Type</th>
+          <th>Severity</th>
+          <th>Username</th>
+          <th>Target User</th>
+          <th>IP Address</th>
+          <th>Risk</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-dim);">#{{ log.id }}</td>
+            <td class="utc-to-local" data-utc="{{ log.timestamp.isoformat() }}Z" style="font-family: var(--font-mono); font-size: 0.82rem;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td style="font-family: var(--font-mono); font-weight: 600; font-size: 0.85rem; color: var(--accent-cyan);">{{ log.event_type }}</td>
+            <td><span class="status-badge status-{{ log.status }}">{{ log.status }}</span></td>
+            <td>{{ log.username or 'System' }}</td>
+            <td>{{ log.target_user or '-' }}</td>
+            <td style="font-family: var(--font-mono); font-size: 0.85rem;">{{ log.ip_address }}</td>
+            {% if log.risk_score > 50 %}
+              <td style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-rose);">{{ log.risk_score }}</td>
+            {% else %}
+              <td style="font-family: var(--font-mono); font-weight: 700; color: var(--text-muted);">{{ log.risk_score }}</td>
+            {% endif %}
+            <td style="font-size: 0.82rem; color: var(--text-muted);">{{ log.details or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 24px;">No audit log records match the search criteria.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Links -->
+  {% if pagination.pages > 1 %}
+    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 24px;">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.audit_logs', page=pagination.prev_num, q=q, status=status_filter) }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;">&laquo; Prev</a>
+      {% endif %}
+
+      <span style="display: flex; align-items: center; padding: 0 12px; font-size: 0.85rem; color: var(--text-muted);">
+        Page {{ pagination.page }} of {{ pagination.pages }}
+      </span>
+
+      {% if pagination.has_next %}
+        <a href="{{ url_for('admin.audit_logs', page=pagination.next_num, q=q, status=status_filter) }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;">Next &raquo;</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

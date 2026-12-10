@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Register Account | SecureAuthX{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="card auth-card">
+    <div class="auth-header">
+      <div class="brand-icon auth-icon">
+        <i class="fa-solid fa-user-plus"></i>
+      </div>
+      <h1 class="card-title">Create Account</h1>
+      <p class="card-subtitle">Register for enterprise multi-factor authenticated portal.</p>
+    </div>
+
+    <form action="{{ url_for('auth.register') }}" method="POST" class="auth-form">
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <div class="input-icon-wrapper">
+          <i class="fa-solid fa-user input-icon"></i>
+          <input type="text" id="username" name="username" class="form-control" placeholder="Choose a username" required autocomplete="username">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-icon-wrapper">
+          <i class="fa-solid fa-envelope input-icon"></i>
+          <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email address" required autocomplete="email">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-icon-wrapper">
+          <i class="fa-solid fa-lock input-icon"></i>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Minimum 8 characters" minlength="8" required autocomplete="new-password">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <div class="input-icon-wrapper">
+          <i class="fa-solid fa-shield input-icon"></i>
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Repeat password" required autocomplete="new-password">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-hero">
+        <span>Complete Registration</span>
+        <i class="fa-solid fa-shield-check"></i>
+      </button>
+    </form>
+
+    <div class="auth-footer-box">
+      <span>Already registered?</span>
+      <a href="{{ url_for('auth.login') }}" class="btn-link-action">
+        Sign In <i class="fa-solid fa-right-to-bracket"></i>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
