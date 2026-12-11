@@ -1,33 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Disable MFA | SecureAuthX{% endblock %}
+{% block title %}Disable 2FA — {{ app_name }}{% endblock %}
+{% block breadcrumb %}MFA Authentication &middot; Disable{% endblock %}
 
 {% block content %}
-<div class="auth-wrapper">
-  <div class="card">
-    <div style="text-align: center; margin-bottom: 24px;">
-      <div class="brand-icon" style="margin: 0 auto 12px; width: 52px; height: 52px; font-size: 1.6rem; background: linear-gradient(135deg, var(--accent-rose), #DC2626);">
-        <i class="fa-solid fa-shield-slash"></i>
-      </div>
-      <h1 class="card-title">Disable Multi-Factor Auth</h1>
-      <p class="card-subtitle">Disabling MFA lowers your account security. Confirm your password to proceed.</p>
+<div class="auth-center-stage">
+    <div class="auth-wrapper" style="max-width: 500px;">
+        <div class="auth-card liquid-glass" style="border-color: rgba(255, 23, 68, 0.34);">
+            <div class="auth-header">
+                <div class="auth-icon" style="color: var(--accent-primary);">
+                    <i data-lucide="shield-off"></i>
+                </div>
+                <h1 class="card-title">Disable Multi-Factor Authentication</h1>
+                <p class="card-subtitle">Confirm your password to deactivate Google Authenticator protection</p>
+            </div>
+
+            <div class="security-notice-banner" style="border-color: rgba(255, 23, 68, 0.36); background: rgba(255, 23, 68, 0.12); color: #FF8097;">
+                <i data-lucide="alert-octagon" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
+                <span>Disabling 2FA lowers your Security Score and permanently revokes all backup recovery codes.</span>
+            </div>
+
+            <form method="POST" action="{{ url_for('mfa.disable') }}"
+                  data-confirm-title="Confirm Disable 2FA"
+                  data-confirm-message="Your account will rely strictly on password authentication until 2FA is re-enabled. Proceed?"
+                  data-confirm-btn="Disable 2FA">
+                <div class="form-group">
+                    <div class="input-icon-wrapper floating-field has-toggle">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="password" name="password" class="form-control" placeholder=" " required autofocus autocomplete="current-password">
+                        <label class="floating-label" for="password">Current Account Password</label>
+                        <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button type="submit" class="btn btn-danger" style="flex: 1;">
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                        <i data-lucide="shield-off"></i>
+                        <span>Disable Two-Factor Auth</span>
+                    </button>
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Keep Enabled</a>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <form action="{{ url_for('mfa.disable') }}" method="POST">
-      <div class="form-group">
-        <label class="form-label" for="password">Current Password</label>
-        <input type="password" id="password" name="password" class="form-control" placeholder="••••••••••••" required autofocus>
-      </div>
-
-      <button type="submit" class="btn btn-danger btn-block" onclick="return confirm('Are you sure you want to disable TOTP 2FA?')">
-        <i class="fa-solid fa-triangle-exclamation"></i> Confirm & Disable MFA
-      </button>
-    </form>
-
-    <div style="text-align: center; margin-top: 20px;">
-      <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">
-        <i class="fa-solid fa-arrow-left"></i> Keep MFA Active
-      </a>
-    </div>
-  </div>
 </div>
 {% endblock %}

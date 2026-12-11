@@ -1,75 +1,79 @@
 {% extends "base.html" %}
-{% block title %}2FA Authentication Required | SecureAuthX{% endblock %}
+{% block title %}2FA Verification — {{ app_name }}{% endblock %}
+{% block public_header %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<div class="auth-wrapper">
-  <div class="card auth-card">
-    <div class="auth-header">
-      <div class="brand-icon auth-icon">
-        <i class="fa-solid fa-mobile-screen-button"></i>
-      </div>
-      <h1 class="card-title">2FA Authentication</h1>
-      <p class="card-subtitle">Open your Google Authenticator or TOTP app and enter the 6-digit code.</p>
+<div class="auth-center-stage">
+    <div class="auth-wrapper">
+        <div class="auth-card liquid-glass">
+            <div class="auth-header">
+                <div class="auth-brand-row">
+                    <span class="brand-emblem">
+                        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SecureAuthX Logo" class="brand-logo-img">
+                    </span>
+                    <span class="brand-wordmark" style="font-size: 1.35rem;">SecureAuth<span class="brand-x">X</span></span>
+                </div>
+                <h1 class="card-title">2FA Authentication</h1>
+                <p class="card-subtitle">Enter the 6-digit code from your authenticator app</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.mfa_verify') }}" class="auth-form">
+                <div class="form-group">
+                    <label class="form-label" for="totp_code">Verification Code</label>
+                    <input type="text" id="totp_code" name="totp_code" class="form-control otp-input-field" placeholder="000000" maxlength="6" autocomplete="one-time-code" inputmode="numeric" autofocus>
+                </div>
+
+                <div style="text-align: center; margin-bottom: 16px;">
+                    <button type="button" id="toggle-recovery-btn" class="btn btn-secondary btn-sm">
+                        <i data-lucide="key-round"></i>
+                        <span>Use recovery code</span>
+                    </button>
+                </div>
+
+                <div class="recovery-collapsible" id="recovery-panel">
+                    <div class="form-group">
+                        <div class="input-icon-wrapper floating-field">
+                            <i data-lucide="key-round" class="input-icon"></i>
+                            <input type="text" id="recovery_code" name="recovery_code" class="form-control form-control-mono" placeholder=" " maxlength="16">
+                            <label class="floating-label" for="recovery_code">Recovery Code</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-hero btn-block">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="check-circle-2"></i>
+                    <span>Verify &amp; Sign In</span>
+                </button>
+            </form>
+
+            <div class="auth-footer-box">
+                <a href="{{ url_for('auth.login') }}" class="link-accent">&larr; Back to Sign In</a>
+            </div>
+        </div>
     </div>
-
-    <!-- Main TOTP Form -->
-    <form action="{{ url_for('auth.mfa_verify') }}" method="POST" id="totp-form" class="auth-form">
-      <div class="form-group" style="margin-bottom: 24px;">
-        <label class="form-label" for="totp_code" style="text-align: center; display: block; margin-bottom: 12px;">6-Digit Security Code</label>
-        <input type="text" id="totp_code" name="totp_code" class="form-control otp-input-field" 
-               placeholder="123456" maxlength="8" autocomplete="one-time-code"
-               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);"
-               autofocus required>
-      </div>
-
-      <button type="submit" class="btn btn-primary btn-block btn-hero">
-        <span>Verify & Access Account</span>
-        <i class="fa-solid fa-shield-check"></i>
-      </button>
-    </form>
-
-    <!-- Emergency Recovery Code Link -->
-    <div style="text-align: center; margin-top: 22px;">
-      <button type="button" class="link-forgot" style="background: none; border: none; cursor: pointer; font-size: 0.85rem;" onclick="toggleRecoveryForm()">
-        <i class="fa-solid fa-life-ring"></i>
-        <span>Lost Phone? Use Emergency Recovery Code</span>
-      </button>
-    </div>
-
-    <form action="{{ url_for('auth.mfa_verify') }}" method="POST" id="recovery-form" style="display: none; margin-top: 20px;" class="auth-form">
-      <div class="form-group">
-        <label class="form-label" for="recovery_code">Single-Use Backup Recovery Code</label>
-        <input type="text" id="recovery_code" name="recovery_code" class="form-control form-control-mono" 
-               placeholder="A1B2C3D4" maxlength="8" style="text-transform: uppercase; text-align: center; font-weight: 700; font-size: 1.1rem; letter-spacing: 4px;">
-      </div>
-
-      <button type="submit" class="btn btn-danger btn-block">
-        <span>Use Emergency Recovery Code</span>
-        <i class="fa-solid fa-unlock-keyhole"></i>
-      </button>
-    </form>
-
-    <div class="auth-footer-box" style="justify-content: center;">
-      <a href="{{ url_for('auth.logout') }}" class="link-forgot">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>Cancel and return to Login</span>
-      </a>
-    </div>
-  </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-function toggleRecoveryForm() {
-  const rf = document.getElementById('recovery-form');
-  const tf = document.getElementById('totp-form');
-  if (rf.style.display === 'none') {
-    rf.style.display = 'block';
-    tf.style.opacity = '0.35';
-    document.getElementById('recovery_code').focus();
-  } else {
-    rf.style.display = 'none';
-    tf.style.opacity = '1';
-  }
-}
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleBtn = document.getElementById('toggle-recovery-btn');
+        const panel = document.getElementById('recovery-panel');
+        const recInput = document.getElementById('recovery_code');
+        const totpInput = document.getElementById('totp_code');
+
+        if (toggleBtn && panel) {
+            toggleBtn.addEventListener('click', () => {
+                const opening = !panel.classList.contains('open');
+                panel.classList.toggle('open', opening);
+                if (opening && recInput) {
+                    if (totpInput) totpInput.value = '';
+                    setTimeout(() => recInput.focus(), 120);
+                }
+            });
+        }
+    });
 </script>
 {% endblock %}

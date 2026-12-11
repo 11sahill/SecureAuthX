@@ -1,12 +1,21 @@
 {% extends "base.html" %}
-{% block title %}404 - Page Not Found | SecureAuthX{% endblock %}
+{% block title %}Endpoint Not Found — {{ app_name }}{% endblock %}
+
 {% block content %}
-<div class="auth-wrapper" style="text-align: center;">
-  <div class="card">
-    <div style="font-size: 4rem; color: var(--accent-rose); font-family: var(--font-mono); font-weight: 700;">404</div>
-    <h2 class="card-title">Security Route Not Found</h2>
-    <p class="card-subtitle">The endpoint or resource you requested does not exist or has been relocated.</p>
-    <a href="{{ url_for('root') }}" class="btn btn-primary"><i class="fa-solid fa-house"></i> Return Home</a>
-  </div>
+<div class="auth-center-stage">
+    <div class="auth-wrapper" style="max-width: 480px;">
+        <div class="auth-card liquid-glass" style="text-align: center;">
+            <div class="auth-icon">
+                <i data-lucide="search-x"></i>
+            </div>
+            <span class="status-badge status-WARNING" style="margin-bottom: 12px;">HTTP 404</span>
+            <h1 class="card-title">Endpoint Not Found</h1>
+            <p class="card-subtitle" style="margin-bottom: 24px;">The requested security view or endpoint path does not exist on this server.</p>
+            <a href="{{ url_for('dashboard.index') if current_user else url_for('auth.login') }}" class="btn btn-primary btn-sm">
+                <i data-lucide="home"></i>
+                <span>Return Home</span>
+            </a>
+        </div>
+    </div>
 </div>
 {% endblock %}

@@ -1,12 +1,21 @@
 {% extends "base.html" %}
-{% block title %}403 - Access Forbidden | SecureAuthX{% endblock %}
+{% block title %}Access Denied — {{ app_name }}{% endblock %}
+
 {% block content %}
-<div class="auth-wrapper" style="text-align: center;">
-  <div class="card">
-    <div style="font-size: 4rem; color: var(--accent-amber); font-family: var(--font-mono); font-weight: 700;">403</div>
-    <h2 class="card-title">Access Forbidden</h2>
-    <p class="card-subtitle">Your role or security token lacks permission to view this resource.</p>
-    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</a>
-  </div>
+<div class="auth-center-stage">
+    <div class="auth-wrapper" style="max-width: 480px;">
+        <div class="auth-card liquid-glass" style="text-align: center; border-color: rgba(255, 23, 68, 0.36);">
+            <div class="auth-icon" style="color: var(--accent-primary);">
+                <i data-lucide="shield-ban"></i>
+            </div>
+            <span class="status-badge status-CRITICAL" style="margin-bottom: 12px;">HTTP 403</span>
+            <h1 class="card-title">Access Denied</h1>
+            <p class="card-subtitle" style="margin-bottom: 24px;">Your current role clearance does not permit access to this restricted security resource.</p>
+            <a href="{{ url_for('dashboard.index') if current_user else url_for('auth.login') }}" class="btn btn-primary btn-sm">
+                <i data-lucide="arrow-left"></i>
+                <span>Return to Safe Zone</span>
+            </a>
+        </div>
+    </div>
 </div>
 {% endblock %}

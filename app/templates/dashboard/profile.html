@@ -1,65 +1,129 @@
 {% extends "base.html" %}
-{% block title %}User Profile Settings | SecureAuthX{% endblock %}
+{% block title %}Profile & Security Settings — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Profile &amp; Security Settings{% endblock %}
 
 {% block content %}
-<div class="auth-wrapper" style="max-width: 680px;">
-  
-  <!-- Profile Information Form -->
-  <div class="card" style="margin-bottom: 24px;">
-    <h2 class="card-title" style="font-size: 1.3rem;">
-      <i class="fa-solid fa-id-card" style="color: var(--accent-cyan);"></i> Profile Information
-    </h2>
-    <p class="card-subtitle">Manage your public username and registered email address.</p>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Profile &amp; Security Settings</h1>
+        <p class="page-subtitle">Manage your identity profile, account metadata, and credential defense settings.</p>
+    </div>
+    {% set role_name = user.role.name if user.role else 'User' %}
+    <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="role-pill role-{{ role_name|lower }}">{{ role_name }}</span>
+        <span class="status-badge {% if user.mfa_enabled %}status-SUCCESS{% else %}status-CRITICAL{% endif %}">
+            {% if user.mfa_enabled %}2FA Enabled{% else %}2FA Disabled{% endif %}
+        </span>
+    </div>
+</div>
 
-    <form action="{{ url_for('dashboard.profile') }}" method="POST">
-      <input type="hidden" name="action" value="update_profile">
-      
-      <div class="form-group">
-        <label class="form-label" for="username">Username</label>
-        <input type="text" id="username" name="username" class="form-control" value="{{ user.username }}" required>
-      </div>
+<div class="grid grid-cols-2">
+    <div class="liquid-glass glass-card">
+        <h2 class="section-card-title">
+            <i data-lucide="user-cog"></i>
+            <span>Profile Details</span>
+        </h2>
 
-      <div class="form-group">
-        <label class="form-label" for="email">Email Address</label>
-        <input type="email" id="email" class="form-control" value="{{ user.email }}" disabled style="opacity: 0.6; cursor: not-allowed;">
-        <span style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; display: block;">Email changes require administrative re-verification.</span>
-      </div>
+        <form method="POST" action="{{ url_for('dashboard.profile') }}">
+            <input type="hidden" name="action" value="update_profile">
 
-      <button type="submit" class="btn btn-secondary">
-        <i class="fa-solid fa-floppy-disk"></i> Update Profile Details
-      </button>
-    </form>
-  </div>
+            <div class="form-group">
+                <div class="input-icon-wrapper floating-field">
+                    <i data-lucide="at-sign" class="input-icon"></i>
+                    <input type="text" id="username" name="username" class="form-control" value="{{ user.username }}" placeholder=" " required minlength="3" maxlength="64">
+                    <label class="floating-label" for="username">Username</label>
+                </div>
+            </div>
 
-  <!-- Password Change Form -->
-  <div class="card">
-    <h2 class="card-title" style="font-size: 1.3rem;">
-      <i class="fa-solid fa-lock" style="color: var(--accent-purple);"></i> Change Account Password
-    </h2>
-    <p class="card-subtitle">Ensure your account uses a strong password with letters, numbers, and special symbols.</p>
+            <div class="form-group">
+                <div class="input-icon-wrapper floating-field">
+                    <i data-lucide="mail" class="input-icon"></i>
+                    <input type="email" id="email_display" class="form-control" value="{{ user.email }}" placeholder=" " disabled style="opacity: 0.72; cursor: not-allowed;">
+                    <label class="floating-label" for="email_display">Verified Email Address</label>
+                </div>
+            </div>
 
-    <form action="{{ url_for('dashboard.profile') }}" method="POST">
-      <input type="hidden" name="action" value="change_password">
+            <div style="border-top: 1px solid rgba(255,255,255,0.09); margin: 20px 0 18px; padding-top: 18px;">
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; border-radius: var(--radius-md); background: rgba(5,5,5,0.42); border: 1px solid rgba(255,255,255,0.09);">
+                    <div>
+                        <div class="text-muted-sm" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px;">Account Created</div>
+                        <div class="utc-to-local" style="font-size: 0.85rem; font-weight: 600; margin-top: 3px;" data-utc="{{ user.created_at.isoformat() }}">{{ user.created_at.strftime('%Y-%m-%d') }}</div>
+                    </div>
+                    <div>
+                        <div class="text-muted-sm" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px;">Last Login IP</div>
+                        <div class="mono" style="font-size: 0.85rem; font-weight: 600; margin-top: 3px;">{{ user.last_login_ip or 'N/A' }}</div>
+                    </div>
+                </div>
+            </div>
 
-      <div class="form-group">
-        <label class="form-label" for="current_password">Current Password</label>
-        <input type="password" id="current_password" name="current_password" class="form-control" placeholder="••••••••••••" required>
-      </div>
+            <button type="submit" class="btn btn-primary">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <i data-lucide="save"></i>
+                <span>Save Profile Changes</span>
+            </button>
+        </form>
+    </div>
 
-      <div class="form-group">
-        <label class="form-label" for="new_password">New Password</label>
-        <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Minimum 8 characters" minlength="8" required>
-      </div>
+    <div class="liquid-glass glass-card" id="security-settings">
+        <h2 class="section-card-title">
+            <i data-lucide="key-round"></i>
+            <span>Security Settings &amp; Password</span>
+        </h2>
 
-      <div class="form-group">
-        <label class="form-label" for="confirm_password">Confirm New Password</label>
-        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Repeat new password" required>
-      </div>
+        <form method="POST" action="{{ url_for('dashboard.profile') }}">
+            <input type="hidden" name="action" value="change_password">
 
-      <button type="submit" class="btn btn-primary">
-        <i class="fa-solid fa-shield-halved"></i> Update Password
-      </button>
-    </form>
-  </div>
+            <div class="form-group">
+                <div class="input-icon-wrapper floating-field has-toggle">
+                    <i data-lucide="lock" class="input-icon"></i>
+                    <input type="password" id="current_password" name="current_password" class="form-control" placeholder=" " required autocomplete="current-password">
+                    <label class="floating-label" for="current_password">Current Password</label>
+                    <button type="button" class="password-toggle-btn" data-toggle-password="current_password" aria-label="Show password">
+                        <i data-lucide="eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-icon-wrapper floating-field has-toggle">
+                    <i data-lucide="key" class="input-icon"></i>
+                    <input type="password" id="new_password" name="new_password" class="form-control" placeholder=" " required minlength="8" autocomplete="new-password" data-strength-target="profile-strength-bar" data-strength-label="profile-strength-label">
+                    <label class="floating-label" for="new_password">New Password</label>
+                    <button type="button" class="password-toggle-btn" data-toggle-password="new_password" aria-label="Show password">
+                        <i data-lucide="eye"></i>
+                    </button>
+                </div>
+                <div class="pwd-strength-wrap">
+                    <div class="pwd-strength-track">
+                        <div class="pwd-strength-bar" id="profile-strength-bar"></div>
+                    </div>
+                    <div class="pwd-strength-text" id="profile-strength-label">Minimum 8 characters required</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-icon-wrapper floating-field has-toggle">
+                    <i data-lucide="shield-check" class="input-icon"></i>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder=" " required minlength="8" autocomplete="new-password">
+                    <label class="floating-label" for="confirm_password">Confirm New Password</label>
+                    <button type="button" class="password-toggle-btn" data-toggle-password="confirm_password" aria-label="Show password">
+                        <i data-lucide="eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid rgba(255,255,255,0.09); margin: 20px 0 18px; padding-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <button type="submit" class="btn btn-primary">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="refresh-cw"></i>
+                    <span>Update Password</span>
+                </button>
+                <a href="{{ url_for('dashboard.security') }}" class="btn btn-secondary btn-sm">
+                    <i data-lucide="shield-check"></i>
+                    <span>Full Security Settings</span>
+                </a>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}

@@ -30,7 +30,7 @@ def generate_qr_code_base64(otpauth_uri: str) -> str:
     qr.add_data(otpauth_uri)
     qr.make(fit=True)
     
-    img = qr.make_image(fill_color="#00F2FE", back_color="#0B0F19")
+    img = qr.make_image(fill_color="#FF1744", back_color="#050505")
     buf = io.BytesIO()
     img.save(buf, 'PNG')
     buf.seek(0)
