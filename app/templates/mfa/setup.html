@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}MFA Setup — {{ app_name }}{% endblock %}
+{% block breadcrumb %}MFA Authentication &middot; Setup{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Setup Google Authenticator 2FA</h1>
+        <p class="page-subtitle">Bind a rotating 6-digit TOTP authenticator to harden identity sign-ins.</p>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>Dashboard</span>
+    </a>
+</div>
+
+<div class="grid grid-cols-2">
+    <div class="liquid-glass glass-card">
+        <h2 class="section-card-title">
+            <i data-lucide="qr-code"></i>
+            <span>Step 1 &middot; Scan Authenticator QR</span>
+        </h2>
+        <p class="text-muted-sm" style="margin-bottom: 18px;">
+            Open Google Authenticator, Apple Passwords, or Authy and scan this provisioning key.
+        </p>
+
+        <div style="display: flex; justify-content: center; margin: 18px 0;">
+            <div class="qr-box">
+                <img src="{{ qr_code_img }}" alt="2FA TOTP QR Code">
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <label class="form-label" style="margin-bottom: 8px; display: block;">Manual Provisioning Secret</label>
+            <div id="secret-box" class="recovery-code-card" onclick="copyToClipboard('{{ secret }}', 'secret-box')" title="Click to copy secret key" style="font-size: 0.9rem; letter-spacing: 0.14em; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span>{{ secret }}</span>
+                <i data-lucide="copy" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+            </div>
+            <p class="text-muted-sm" style="margin-top: 8px;">Click the secret key to copy it directly if your camera is unavailable.</p>
+        </div>
+    </div>
+
+    <div class="liquid-glass glass-card">
+        <h2 class="section-card-title">
+            <i data-lucide="shield-check"></i>
+            <span>Step 2 &middot; Verify TOTP Token</span>
+        </h2>
+        <p class="text-muted-sm" style="margin-bottom: 20px;">
+            Confirm enrollment by entering the current 6-digit rotating code shown in your authenticator app.
+        </p>
+
+        <div class="security-notice-banner">
+            <i data-lucide="info" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
+            <span>Upon activation, SecureAuthX issues 10 single-use emergency backup codes. Store them offline.</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('mfa.setup') }}">
+            <div class="form-group">
+                <label class="form-label" for="totp_code">6-Digit Verification Code</label>
+                <input type="text" id="totp_code" name="totp_code" class="form-control otp-input-field" placeholder="000000" maxlength="6" required autocomplete="one-time-code" inputmode="numeric" autofocus>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary btn-hero" style="flex: 1;">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="shield-check"></i>
+                    <span>Verify &amp; Enable 2FA</span>
+                </button>
+                <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

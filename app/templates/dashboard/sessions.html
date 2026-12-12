@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Active Sessions — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Active Sessions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Active Sessions</h1>
+        <p class="page-subtitle">Inspect connected devices, operating systems, browsers, IP origins, and revoke sessions instantly.</p>
+    </div>
+    {% if active_sessions|length > 1 %}
+    <form method="POST" action="{{ url_for('dashboard.sessions') }}"
+          data-confirm-title="Revoke All Other Sessions?"
+          data-confirm-message="Every active session except your current browser will be signed out immediately."
+          data-confirm-btn="Revoke Others">
+        <input type="hidden" name="action" value="revoke_others">
+        <button type="submit" class="btn btn-danger btn-sm">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <i data-lucide="log-out"></i>
+            <span>Revoke All Other Sessions</span>
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="grid grid-cols-3" style="margin-bottom: 22px;">
+    <div class="stat-card liquid-glass glass-card">
+        <div class="stat-top">
+            <span class="stat-label">Active Sessions</span>
+            <span class="stat-icon-box"><i data-lucide="monitor-smartphone"></i></span>
+        </div>
+        <div class="stat-value" data-count="{{ active_sessions|length }}">{{ active_sessions|length }}</div>
+        <div class="stat-foot">Live authenticated tokens</div>
+    </div>
+
+    <div class="stat-card liquid-glass glass-card">
+        <div class="stat-top">
+            <span class="stat-label">Current Client IP</span>
+            <span class="stat-icon-box"><i data-lucide="globe"></i></span>
+        </div>
+        <div class="stat-value mono" style="font-size: 1.25rem; margin-top: 6px; word-break: break-all;">{{ client_ip or 'Unknown' }}</div>
+        <div class="stat-foot">Resolved client address</div>
+    </div>
+
+    <div class="stat-card liquid-glass glass-card">
+        <div class="stat-top">
+            <span class="stat-label">Account Role</span>
+            <span class="stat-icon-box"><i data-lucide="shield-check"></i></span>
+        </div>
+        <div style="margin: 14px 0 6px;">
+            <span class="role-pill role-{{ user.display_role|lower }}" style="font-size: 0.85rem; padding: 5px 14px;">{{ user.display_role }}</span>
+        </div>
+        <div class="stat-foot">Token isolation enforced</div>
+    </div>
+</div>
+
+<div class="liquid-glass glass-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 class="section-card-title" style="margin-bottom: 0;">
+            <i data-lucide="laptop"></i>
+            <span>Authenticated Devices</span>
+        </h2>
+        <span class="text-muted-sm">{{ active_sessions|length }} active</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Device &amp; OS</th>
+                    <th>Browser</th>
+                    <th>Role</th>
+                    <th>Client IP Address</th>
+                    <th>Last Active</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in active_sessions %}
+                {% set is_current = (s.session_token == current_token) %}
+                {% set dev = s.user_agent|device_details %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: #FFFFFF;">{{ dev.device_type }}</div>
+                        <div class="text-muted-sm">OS: {{ dev.os }}</div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 500; color: #FFFFFF;">{{ dev.browser }}</div>
+                    </td>
+                    <td>
+                        <span class="role-pill role-{{ user.display_role|lower }}">{{ user.display_role }}</span>
+                    </td>
+                    <td class="mono">{{ s.ip_address or 'Unknown' }}</td>
+                    <td class="utc-to-local text-muted-sm" data-utc="{{ s.last_activity.isoformat() }}">{{ s.last_activity.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td class="utc-to-local text-muted-sm" data-utc="{{ s.created_at.isoformat() }}">{{ s.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td>
+                        {% if is_current %}
+                        <span class="status-badge status-SUCCESS">Current Session</span>
+                        {% else %}
+                        <span class="status-badge status-INFO">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if is_current %}
+                        <span class="text-muted-sm">In Use</span>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('dashboard.sessions') }}"
+                              data-confirm-title="Revoke Device Session?"
+                              data-confirm-message="Force sign out the session from IP {{ s.ip_address or 'Unknown' }}?"
+                              data-confirm-btn="Revoke Session">
+                            <input type="hidden" name="action" value="revoke_single">
+                            <input type="hidden" name="session_id" value="{{ s.id }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <span class="btn-spinner" aria-hidden="true"></span>
+                                <i data-lucide="x-circle"></i>
+                                <span>Revoke</span>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">No active sessions found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+{% block public_header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+    <div class="auth-wrapper" style="max-width: 465px;">
+        <div class="auth-card liquid-glass">
+            <div class="auth-header">
+                <div class="auth-brand-row">
+                    <span class="brand-emblem">
+                        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SecureAuthX Logo" class="brand-logo-img">
+                    </span>
+                    <span class="brand-wordmark" style="font-size: 1.35rem;">SecureAuth<span class="brand-x">X</span></span>
+                </div>
+                <h1 class="card-title">Create Account</h1>
+                <p class="card-subtitle">Set up your SecureAuthX account</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+                <div class="form-group">
+                    <div class="input-icon-wrapper floating-field">
+                        <i data-lucide="at-sign" class="input-icon"></i>
+                        <input type="text" id="username" name="username" class="form-control" placeholder=" " required minlength="3" maxlength="64" autocomplete="username">
+                        <label class="floating-label" for="username">Username</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="input-icon-wrapper floating-field">
+                        <i data-lucide="mail" class="input-icon"></i>
+                        <input type="email" id="email" name="email" class="form-control" placeholder=" " required autocomplete="email">
+                        <label class="floating-label" for="email">Email Address</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="input-icon-wrapper floating-field has-toggle">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="password" name="password" class="form-control" placeholder=" " required minlength="8" autocomplete="new-password" data-strength-target="reg-strength-bar" data-strength-label="reg-strength-label">
+                        <label class="floating-label" for="password">Password</label>
+                        <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                    <div class="pwd-strength-wrap">
+                        <div class="pwd-strength-track">
+                            <div class="pwd-strength-bar" id="reg-strength-bar"></div>
+                        </div>
+                        <div class="pwd-strength-text" id="reg-strength-label">Minimum 8 characters required</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="input-icon-wrapper floating-field has-toggle">
+                        <i data-lucide="shield-check" class="input-icon"></i>
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder=" " required minlength="8" autocomplete="new-password">
+                        <label class="floating-label" for="confirm_password">Confirm Password</label>
+                        <button type="button" class="password-toggle-btn" data-toggle-password="confirm_password" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-hero btn-block">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="user-plus"></i>
+                    <span>Create Account</span>
+                </button>
+            </form>
+
+            <div class="auth-footer-box">
+                Already have an account?
+                <a href="{{ url_for('auth.login') }}" class="link-accent">Sign In &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

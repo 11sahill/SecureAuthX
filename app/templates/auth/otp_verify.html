@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}OTP Verification — {{ app_name }}{% endblock %}
+{% block public_header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+    <div class="auth-wrapper">
+        <div class="auth-card liquid-glass">
+            <div class="auth-header">
+                <div class="auth-brand-row">
+                    <span class="brand-emblem">
+                        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SecureAuthX Logo" class="brand-logo-img">
+                    </span>
+                    <span class="brand-wordmark" style="font-size: 1.35rem;">SecureAuth<span class="brand-x">X</span></span>
+                </div>
+                <h1 class="card-title">OTP Verification</h1>
+                {% if otp_mode == 'TOTP' %}
+                <p class="card-subtitle">Enter the 6-digit code from Google Authenticator or VS Code (<span class="mono" style="color: #FFFFFF;">python get_otp.py</span>)</p>
+                {% else %}
+                <p class="card-subtitle">Enter the 6-digit verification code sent to <strong style="color: #FFFFFF;">{{ masked_email }}</strong></p>
+                {% endif %}
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.otp_verify') }}" class="auth-form">
+                <div class="form-group">
+                    <label class="form-label" for="otp_code">
+                        {% if otp_mode == 'TOTP' %}Authenticator / VS Code OTP{% else %}One-Time Verification Code{% endif %}
+                    </label>
+                    <input type="text" id="otp_code" name="otp_code" class="form-control otp-input-field" placeholder="000000" maxlength="6" {% if otp_mode != 'TOTP' %}required{% endif %} autocomplete="one-time-code" inputmode="numeric" autofocus>
+                </div>
+
+                {% if otp_mode == 'TOTP' %}
+                <div style="text-align: center; margin-bottom: 16px;">
+                    <button type="button" id="toggle-recovery-btn" class="btn btn-secondary btn-sm">
+                        <i data-lucide="key-round"></i>
+                        <span>Use backup recovery code</span>
+                    </button>
+                </div>
+
+                <div class="recovery-collapsible" id="recovery-panel">
+                    <div class="form-group">
+                        <div class="input-icon-wrapper floating-field">
+                            <i data-lucide="key-round" class="input-icon"></i>
+                            <input type="text" id="recovery_code" name="recovery_code" class="form-control form-control-mono" placeholder=" " maxlength="16">
+                            <label class="floating-label" for="recovery_code">Backup Recovery Code</label>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted-sm" style="text-align: center; margin: -4px 0 18px;">
+                    Code expires in {{ expiry_minutes }} minutes and can only be used once.
+                </p>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-hero btn-block">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="shield-check"></i>
+                    <span>Verify OTP</span>
+                </button>
+            </form>
+
+            {% if otp_mode != 'TOTP' %}
+            <form method="POST" action="{{ url_for('auth.otp_resend') }}" style="text-align: center; margin-top: 14px;" data-no-loading>
+                <button type="submit" id="resend-otp-btn" class="btn btn-secondary btn-sm" {% if cooldown_remaining > 0 %}disabled data-cooldown="{{ cooldown_remaining }}"{% endif %}>
+                    <i data-lucide="refresh-cw"></i>
+                    <span id="resend-otp-label">
+                        {% if cooldown_remaining > 0 %}
+                        Resend OTP ({{ cooldown_remaining }}s)
+                        {% else %}
+                        Resend OTP
+                        {% endif %}
+                    </span>
+                </button>
+            </form>
+            {% endif %}
+
+            <div class="auth-footer-box">
+                <a href="{{ url_for('auth.logout') }}" class="link-accent">&larr; Cancel and return to Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleBtn = document.getElementById('toggle-recovery-btn');
+        const panel = document.getElementById('recovery-panel');
+        const recInput = document.getElementById('recovery_code');
+        const otpInput = document.getElementById('otp_code');
+        if (toggleBtn && panel) {
+            toggleBtn.addEventListener('click', () => {
+                const opening = !panel.classList.contains('open');
+                panel.classList.toggle('open', opening);
+                if (opening && recInput) {
+                    if (otpInput) otpInput.value = '';
+                    setTimeout(() => recInput.focus(), 120);
+                }
+            });
+        }
+
+        const resendBtn = document.getElementById('resend-otp-btn');
+        const labelEl = document.getElementById('resend-otp-label');
+        if (!resendBtn || !labelEl) return;
+
+        let remaining = parseInt(resendBtn.getAttribute('data-cooldown') || '0', 10);
+        if (remaining <= 0) return;
+
+        const timer = setInterval(() => {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+                resendBtn.disabled = false;
+                labelEl.textContent = 'Resend OTP';
+            } else {
+                labelEl.textContent = `Resend OTP (${remaining}s)`;
+            }
+        }, 1000);
+    });
+</script>
+{% endblock %}

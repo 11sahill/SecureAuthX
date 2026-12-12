@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Security Command Center{% endblock %}
+
+{% block content %}
+<section class="welcome-banner liquid-glass glass-card">
+    <div>
+        <h1 class="page-title" style="margin-bottom: 6px;">Welcome back, {{ user.username }}</h1>
+        <p class="page-subtitle" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span class="role-pill role-{{ user.display_role|lower }}">{{ user.display_role }}</span>
+            <span>&middot; {{ user.email }} &middot;</span>
+            <span>{% if user.is_verified %}Verified Identity{% else %}Unverified Email{% endif %} &middot;</span>
+            <span>Last IP <span class="mono" style="color: #FFFFFF;">{{ user.last_login_ip or 'Unknown' }}</span></span>
+        </p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('dashboard.sessions') }}" class="btn btn-secondary btn-sm">
+            <i data-lucide="monitor-smartphone"></i>
+            <span>Active Sessions</span>
+        </a>
+        {% if not user.mfa_enabled %}
+        <a href="{{ url_for('mfa.setup') }}" class="btn btn-primary btn-sm">
+            <i data-lucide="shield-plus"></i>
+            <span>Enable 2FA</span>
+        </a>
+        {% else %}
+        <a href="{{ url_for('mfa.recovery_codes') }}" class="btn btn-primary btn-sm">
+            <i data-lucide="key-round"></i>
+            <span>Recovery Codes</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('dashboard.security') }}" class="btn btn-secondary btn-sm">
+            <i data-lucide="key-round"></i>
+            <span>Security Settings</span>
+        </a>
+    </div>
+</section>
+
+{% if not user.mfa_enabled %}
+<div class="mfa-disabled-banner">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="stat-icon-box" style="width: 42px; height: 42px;">
+            <i data-lucide="shield-alert"></i>
+        </div>
+        <div>
+            <div style="font-weight: 700; color: #FFFFFF; font-size: 0.96rem;">Multi-Factor Authentication Recommended</div>
+            <div class="text-muted-sm">Bind Google Authenticator to add +40 security points and block unauthorized credential access.</div>
+        </div>
+    </div>
+    <a href="{{ url_for('mfa.setup') }}" class="btn btn-primary btn-sm">
+        <i data-lucide="shield-plus"></i>
+        <span>Enable 2FA</span>
+    </a>
+</div>
+{% else %}
+<div class="mfa-active-banner">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="stat-icon-box" style="width: 42px; height: 42px; color: var(--status-success); border-color: rgba(34, 197, 94, 0.36); background: rgba(34, 197, 94, 0.12);">
+            <i data-lucide="shield-check"></i>
+        </div>
+        <div>
+            <div style="font-weight: 700; color: #FFFFFF; font-size: 0.96rem;">Google Authenticator 2FA Active</div>
+            <div class="text-muted-sm">Hardware-grade 6-digit TOTP verification protects every sign-in attempt.</div>
+        </div>
+    </div>
+    <a href="{{ url_for('mfa.recovery_codes') }}" class="btn btn-secondary btn-sm">
+        <i data-lucide="key-round"></i>
+        <span>Manage Recovery Keys</span>
+    </a>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-2" style="margin-bottom: 22px;">
+    <div class="liquid-glass glass-card">
+        <h2 class="section-card-title">
+            <i data-lucide="gauge"></i>
+            <span>Security Score</span>
+        </h2>
+        <div class="score-ring-row">
+            <div class="score-ring-wrap">
+                <svg class="score-ring-svg" viewBox="0 0 136 136" width="136" height="136" aria-label="Security score {{ sec_score }} percent">
+                    <defs>
+                        <linearGradient id="crimsonRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FF1744" />
+                            <stop offset="60%" stop-color="#D50032" />
+                            <stop offset="100%" stop-color="#780018" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="score-ring-bg" cx="68" cy="68" r="56"></circle>
+                    <circle class="score-ring-fg" cx="68" cy="68" r="56" data-ring-score="{{ sec_score }}"></circle>
+                </svg>
+                <div class="score-ring-center">
+                    <div style="font-size: 1.65rem; font-weight: 800; line-height: 1;" data-count="{{ sec_score }}" data-suffix="%">{{ sec_score }}%</div>
+                    <div class="text-muted-sm" style="font-size: 0.66rem; letter-spacing: 1px;">POSTURE</div>
+                </div>
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.85rem;">
+                    <span class="text-muted-sm">Email Verification</span>
+                    <span class="status-badge {% if user.is_verified %}status-SUCCESS{% else %}status-WARNING{% endif %}">
+                        {% if user.is_verified %}Verified{% else %}Pending{% endif %}
+                    </span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.85rem;">
+                    <span class="text-muted-sm">Multi-Factor Auth</span>
+                    <span class="status-badge {% if user.mfa_enabled %}status-SUCCESS{% else %}status-CRITICAL{% endif %}">
+                        {% if user.mfa_enabled %}Enabled{% else %}Disabled{% endif %}
+                    </span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                    <span class="text-muted-sm">Account Standing</span>
+                    <span class="status-badge {% if user.is_locked %}status-CRITICAL{% else %}status-SUCCESS{% endif %}">
+                        {% if user.is_locked %}Locked{% else %}Protected{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-3" style="gap: 14px;">
+        <div class="stat-card liquid-glass glass-card">
+            <div class="stat-top">
+                <span class="stat-label">MFA Status</span>
+                <span class="stat-icon-box">
+                    <i data-lucide="{% if user.mfa_enabled %}shield-check{% else %}shield-off{% endif %}"></i>
+                </span>
+            </div>
+            <div class="stat-value" style="font-size: 1.45rem; color: {% if user.mfa_enabled %}#4ADE80{% else %}#FF1744{% endif %};">
+                {% if user.mfa_enabled %}Enabled{% else %}Off{% endif %}
+            </div>
+            <div class="stat-foot">
+                {% if user.mfa_enabled %}
+                <a href="{{ url_for('mfa.recovery_codes') }}" class="link-accent">Backup keys &rarr;</a>
+                {% else %}
+                <a href="{{ url_for('mfa.setup') }}" class="link-accent">Enable 2FA &rarr;</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="stat-card liquid-glass glass-card">
+            <div class="stat-top">
+                <span class="stat-label">Active Sessions</span>
+                <span class="stat-icon-box">
+                    <i data-lucide="monitor-smartphone"></i>
+                </span>
+            </div>
+            <div class="stat-value" data-count="{{ active_sessions_count }}">{{ active_sessions_count }}</div>
+            <div class="stat-foot">
+                <a href="{{ url_for('dashboard.sessions') }}" class="link-accent">Manage devices &rarr;</a>
+            </div>
+        </div>
+
+        <div class="stat-card liquid-glass glass-card">
+            <div class="stat-top">
+                <span class="stat-label">Risk Index</span>
+                <span class="stat-icon-box">
+                    <i data-lucide="activity"></i>
+                </span>
+            </div>
+            <div>
+                <div class="stat-value" data-count="{{ user.risk_score }}" style="color: {% if user.risk_score >= 60 %}#FF1744{% elif user.risk_score >= 30 %}#FACC15{% else %}#22C55E{% endif %};">{{ user.risk_score }}</div>
+                <div class="risk-meter-track">
+                    <div class="risk-meter-fill" style="width: {{ [user.risk_score, 100]|min }}%; background: {% if user.risk_score >= 60 %}linear-gradient(90deg, #D50032, #FF1744){% elif user.risk_score >= 30 %}#FACC15{% else %}#22C55E{% endif %};"></div>
+                </div>
+            </div>
+            <div class="stat-foot" style="margin-top: 8px;">
+                {% if user.risk_score >= 60 %}Critical Exposure{% elif user.risk_score >= 30 %}Elevated Risk{% else %}Low Exposure{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-2" style="margin-bottom: 22px;">
+    <div class="liquid-glass glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 class="section-card-title" style="margin-bottom: 0;">
+                <i data-lucide="bar-chart-3"></i>
+                <span>Security Analytics</span>
+            </h2>
+            <span class="text-muted-sm">Last {{ recent_logins|length }} events</span>
+        </div>
+        {% if recent_logins %}
+        <div class="chart-shell">
+            <div class="skeleton-overlay">
+                <div class="skeleton-line" style="width: 70%;"></div>
+                <div class="skeleton-line" style="width: 92%;"></div>
+                <div class="skeleton-line" style="width: 56%;"></div>
+            </div>
+            <canvas id="userSecurityChart"></canvas>
+        </div>
+        {% else %}
+        <div style="padding: 46px 16px; text-align: center;">
+            <i data-lucide="shield" style="width: 32px; height: 32px; color: var(--text-muted); margin-bottom: 10px;"></i>
+            <p class="text-muted-sm">No sign-in telemetry recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="liquid-glass glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 class="section-card-title" style="margin-bottom: 0;">
+                <i data-lucide="clock"></i>
+                <span>Recent Login Activity</span>
+            </h2>
+            <a href="{{ url_for('dashboard.sessions') }}" class="link-accent" style="font-size: 0.82rem;">Sessions &rarr;</a>
+        </div>
+        {% if recent_logins %}
+        <div class="timeline">
+            {% for log in recent_logins %}
+            <div class="timeline-item">
+                <div class="timeline-dot-col">
+                    <span class="timeline-dot {{ log.status }}"></span>
+                    <span class="timeline-line"></span>
+                </div>
+                <div class="timeline-body">
+                    <div class="timeline-title">
+                        <span>
+                            {% if log.status == 'SUCCESS' %}Authenticated Sign-In{% elif log.status == 'LOCKED' %}Account Lockout Triggered{% else %}Failed Sign-In Attempt{% endif %}
+                        </span>
+                        <span class="status-badge {% if log.status == 'SUCCESS' %}status-SUCCESS{% elif log.status == 'LOCKED' %}status-WARNING{% else %}status-CRITICAL{% endif %}">{{ log.status }}</span>
+                    </div>
+                    <div class="timeline-meta">
+                        <span class="mono">{{ log.ip_address or 'Unknown IP' }}</span> &bull;
+                        <span class="utc-to-local" data-utc="{{ log.timestamp.isoformat() }}">{{ log.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+                        {% if log.failure_reason %} &bull; {{ log.failure_reason }}{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted-sm" style="padding: 28px 0;">No recent authentication events found for this identity.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="liquid-glass glass-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+        <h2 class="section-card-title" style="margin-bottom: 0;">
+            <i data-lucide="history"></i>
+            <span>Device &amp; Sign-In Telemetry</span>
+        </h2>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{{ url_for('dashboard.security') }}" class="btn btn-secondary btn-sm">
+                <i data-lucide="key-round"></i>
+                <span>Security Settings</span>
+            </a>
+            {% if user.display_role in ['ADMIN', 'AUDITOR'] %}
+            <a href="{{ url_for('admin.index') }}" class="btn btn-outline-accent btn-sm">
+                <i data-lucide="activity"></i>
+                <span>SOC Telemetry</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Client IP Address</th>
+                    <th>Device &amp; Browser</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_logins %}
+                {% set dev = log.user_agent|device_details %}
+                <tr>
+                    <td class="utc-to-local" data-utc="{{ log.timestamp.isoformat() }}">{{ log.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td class="mono">{{ log.ip_address or 'Unknown' }}</td>
+                    <td>
+                        <div style="font-weight: 600; color: #FFFFFF;">{{ dev.device_type }} &middot; {{ dev.os }}</div>
+                        <div class="text-muted-sm">{{ dev.browser }}</div>
+                    </td>
+                    <td>
+                        <span class="status-badge {% if log.status == 'SUCCESS' %}status-SUCCESS{% elif log.status == 'LOCKED' %}status-WARNING{% else %}status-CRITICAL{% endif %}">
+                            {{ log.status }}
+                        </span>
+                    </td>
+                    <td class="text-muted-sm">{{ log.failure_reason or 'Verified access' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 28px; color: var(--text-muted);">No login history recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if recent_logins %}
+{% set login_counts = namespace(success=0, failed=0, locked=0) %}
+{% for item in recent_logins %}
+    {% if item.status == 'SUCCESS' %}
+        {% set login_counts.success = login_counts.success + 1 %}
+    {% elif item.status == 'LOCKED' %}
+        {% set login_counts.locked = login_counts.locked + 1 %}
+    {% else %}
+        {% set login_counts.failed = login_counts.failed + 1 %}
+    {% endif %}
+{% endfor %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        initUserLoginChart({
+            success: {{ login_counts.success }},
+            failed: {{ login_counts.failed }},
+            locked: {{ login_counts.locked }},
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Audit Trail — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Governance &middot; Audit Logs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Immutable Security Audit Trail</h1>
+        <p class="page-subtitle">Filterable compliance feed tracking authentication, privilege updates, and session revocations.</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('admin.export_audit_logs', q=q, status=status_filter, event_type=event_filter) }}" class="btn btn-primary btn-sm">
+            <i data-lucide="download"></i>
+            <span>Export CSV</span>
+        </a>
+        <a href="{{ url_for('admin.index') }}" class="btn btn-secondary btn-sm">
+            <i data-lucide="arrow-left"></i>
+            <span>Telemetry</span>
+        </a>
+    </div>
+</div>
+
+<div class="liquid-glass glass-card" style="margin-bottom: 20px;">
+    <form method="GET" action="{{ url_for('admin.audit_logs') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+        <div>
+            <label class="form-label" for="q">Search Query</label>
+            <input type="text" id="q" name="q" class="form-control" value="{{ q }}" placeholder="Username, IP, details...">
+        </div>
+        <div>
+            <label class="form-label" for="status">Severity / Status</label>
+            <select id="status" name="status" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="SUCCESS" {% if status_filter == 'SUCCESS' %}selected{% endif %}>SUCCESS</option>
+                <option value="INFO" {% if status_filter == 'INFO' %}selected{% endif %}>INFO</option>
+                <option value="WARNING" {% if status_filter == 'WARNING' %}selected{% endif %}>WARNING</option>
+                <option value="CRITICAL" {% if status_filter == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="event_type">Event Type</label>
+            <input type="text" id="event_type" name="event_type" class="form-control" value="{{ event_filter }}" placeholder="e.g. LOGIN_SUCCESS">
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <button type="submit" class="btn btn-primary btn-sm" style="flex: 1;">
+                <i data-lucide="search"></i>
+                <span>Filter</span>
+            </button>
+            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="liquid-glass glass-card">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Event Type</th>
+                    <th>Actor</th>
+                    <th>Target</th>
+                    <th>IP Address</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="utc-to-local text-muted-sm" data-utc="{{ log.timestamp.isoformat() }}">{{ log.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td class="mono" style="font-weight: 600; color: #FFFFFF;">{{ log.event_type }}</td>
+                    <td>{{ log.username or 'System' }}</td>
+                    <td class="text-muted-sm">{{ log.target_user or '—' }}</td>
+                    <td class="mono text-muted-sm">{{ log.ip_address or '—' }}</td>
+                    <td><span class="status-badge status-{{ log.status }}">{{ log.status }}</span></td>
+                    <td class="text-muted-sm">{{ log.details or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">No matching audit records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.09);">
+        <span class="text-muted-sm">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} events)</span>
+        <div style="display: flex; gap: 8px;">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.audit_logs', page=pagination.prev_num, q=q, status=status_filter, event_type=event_filter) }}" class="btn btn-secondary btn-sm">&larr; Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.audit_logs', page=pagination.next_num, q=q, status=status_filter, event_type=event_filter) }}" class="btn btn-secondary btn-sm">Next &rarr;</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

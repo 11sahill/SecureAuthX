@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}2FA Verification — {{ app_name }}{% endblock %}
+{% block public_header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+    <div class="auth-wrapper">
+        <div class="auth-card liquid-glass">
+            <div class="auth-header">
+                <div class="auth-brand-row">
+                    <span class="brand-emblem">
+                        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SecureAuthX Logo" class="brand-logo-img">
+                    </span>
+                    <span class="brand-wordmark" style="font-size: 1.35rem;">SecureAuth<span class="brand-x">X</span></span>
+                </div>
+                <h1 class="card-title">2FA Authentication</h1>
+                <p class="card-subtitle">Enter the 6-digit code from Google Authenticator or VS Code (<span class="mono" style="color: #FFFFFF;">python get_otp.py</span>)</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.mfa_verify') }}" class="auth-form">
+                <div class="form-group">
+                    <label class="form-label" for="totp_code">Verification Code</label>
+                    <input type="text" id="totp_code" name="totp_code" class="form-control otp-input-field" placeholder="000000" maxlength="6" autocomplete="one-time-code" inputmode="numeric" autofocus>
+                </div>
+
+                <div style="text-align: center; margin-bottom: 16px;">
+                    <button type="button" id="toggle-recovery-btn" class="btn btn-secondary btn-sm">
+                        <i data-lucide="key-round"></i>
+                        <span>Use recovery code</span>
+                    </button>
+                </div>
+
+                <div class="recovery-collapsible" id="recovery-panel">
+                    <div class="form-group">
+                        <div class="input-icon-wrapper floating-field">
+                            <i data-lucide="key-round" class="input-icon"></i>
+                            <input type="text" id="recovery_code" name="recovery_code" class="form-control form-control-mono" placeholder=" " maxlength="16">
+                            <label class="floating-label" for="recovery_code">Recovery Code</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-hero btn-block">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <i data-lucide="check-circle-2"></i>
+                    <span>Verify &amp; Sign In</span>
+                </button>
+            </form>
+
+            <div class="auth-footer-box">
+                <a href="{{ url_for('auth.login', switch=1) }}" class="link-accent">&larr; Back to Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleBtn = document.getElementById('toggle-recovery-btn');
+        const panel = document.getElementById('recovery-panel');
+        const recInput = document.getElementById('recovery_code');
+        const totpInput = document.getElementById('totp_code');
+
+        if (toggleBtn && panel) {
+            toggleBtn.addEventListener('click', () => {
+                const opening = !panel.classList.contains('open');
+                panel.classList.toggle('open', opening);
+                if (opening && recInput) {
+                    if (totpInput) totpInput.value = '';
+                    setTimeout(() => recInput.focus(), 120);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

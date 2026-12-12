@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Recovery Codes — {{ app_name }}{% endblock %}
+{% block breadcrumb %}MFA Authentication &middot; Recovery Codes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Emergency Backup Recovery Codes</h1>
+        <p class="page-subtitle">Single-use cryptographic keys for emergency access when your authenticator is unavailable.</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('mfa.download_codes') }}" class="btn btn-secondary btn-sm">
+            <i data-lucide="download"></i>
+            <span>Download .TXT</span>
+        </a>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-outline-accent btn-sm">
+            <i data-lucide="arrow-left"></i>
+            <span>Dashboard</span>
+        </a>
+    </div>
+</div>
+
+<div class="security-notice-banner">
+    <i data-lucide="alert-triangle" style="width: 19px; height: 19px; flex-shrink: 0;"></i>
+    <span>Store these keys offline in a password manager or vault. Click any recovery card to copy it to your clipboard.</span>
+</div>
+
+<div class="liquid-glass glass-card" style="margin-bottom: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+        <h2 class="section-card-title" style="margin-bottom: 0;">
+            <i data-lucide="key-round"></i>
+            <span>Active Backup Keys ({{ codes|length }})</span>
+        </h2>
+        <span class="status-badge status-SUCCESS">2FA Protected</span>
+    </div>
+
+    {% if codes %}
+    <div class="recovery-grid">
+        {% for code in codes %}
+        <button type="button" id="code-{{ loop.index }}" class="recovery-code-card" onclick="copyToClipboard('{{ code }}', 'code-{{ loop.index }}')" title="Click to copy code">
+            {{ code }}
+        </button>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted-sm">No unused recovery codes remain. Generate a fresh batch immediately.</p>
+    {% endif %}
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.09);">
+        <form method="POST" action="{{ url_for('mfa.recovery_codes') }}"
+              data-confirm-title="Regenerate Recovery Codes?"
+              data-confirm-message="All existing backup codes will be permanently invalidated and replaced with 10 fresh keys."
+              data-confirm-btn="Regenerate Codes"
+              data-confirm-variant="btn-primary">
+            <button type="submit" class="btn btn-secondary btn-sm">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <i data-lucide="refresh-cw"></i>
+                <span>Regenerate Backup Codes</span>
+            </button>
+        </form>
+
+        <a href="{{ url_for('mfa.disable') }}" class="btn btn-outline-danger btn-sm">
+            <i data-lucide="shield-off"></i>
+            <span>Disable Two-Factor Auth</span>
+        </a>
+    </div>
+</div>
+{% endblock %}

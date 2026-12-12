@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}User Directory — {{ app_name }}{% endblock %}
+{% block breadcrumb %}Governance &middot; User Directory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Identity &amp; Access Directory</h1>
+        <p class="page-subtitle">Manage user roles, lockouts, active standing, and administrative MFA resets.</p>
+    </div>
+    <a href="{{ url_for('admin.index') }}" class="btn btn-secondary btn-sm">
+        <i data-lucide="arrow-left"></i>
+        <span>Back to Telemetry</span>
+    </a>
+</div>
+
+<div class="liquid-glass glass-card">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Identity</th>
+                    <th>Role</th>
+                    <th>Standing</th>
+                    <th>2FA</th>
+                    <th>Risk</th>
+                    <th>Administrative Controls</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: #FFFFFF;">{{ u.username }}</div>
+                        <div class="text-muted-sm">{{ u.email }}</div>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.users') }}">
+                            <input type="hidden" name="action" value="change_role">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <select name="role_name" class="form-control" style="padding: 6px 10px; font-size: 0.82rem; min-width: 115px;" onchange="this.form.submit()" {% if u.id == current_user.id %}disabled{% endif %}>
+                                {% for r in roles %}
+                                <option value="{{ r.name }}" {% if u.role and u.role.name == r.name %}selected{% endif %}>{{ r.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        {% if u.is_locked %}
+                        <span class="status-badge status-CRITICAL">Locked</span>
+                        {% elif not u.is_active %}
+                        <span class="status-badge status-WARNING">Inactive</span>
+                        {% else %}
+                        <span class="status-badge status-SUCCESS">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge {% if u.mfa_enabled %}status-SUCCESS{% else %}status-INFO{% endif %}">
+                            {% if u.mfa_enabled %}Enabled{% else %}Off{% endif %}
+                        </span>
+                    </td>
+                    <td class="mono">{{ u.risk_score }}</td>
+                    <td>
+                        {% if u.id != current_user.id %}
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <form method="POST" action="{{ url_for('admin.users') }}">
+                                <input type="hidden" name="action" value="toggle_lock">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn btn-secondary btn-sm">
+                                    <i data-lucide="{% if u.is_locked %}unlock{% else %}lock{% endif %}"></i>
+                                    <span>{% if u.is_locked %}Unlock{% else %}Lock{% endif %}</span>
+                                </button>
+                            </form>
+
+                            <form method="POST" action="{{ url_for('admin.users') }}">
+                                <input type="hidden" name="action" value="toggle_active">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <span>{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</span>
+                                </button>
+                            </form>
+
+                            {% if u.mfa_enabled %}
+                            <form method="POST" action="{{ url_for('admin.users') }}"
+                                  data-confirm-title="Reset User MFA?"
+                                  data-confirm-message="Clear Google Authenticator 2FA and backup codes for {{ u.username }}?"
+                                  data-confirm-btn="Reset MFA">
+                                <input type="hidden" name="action" value="reset_mfa">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <button type="submit" class="btn btn-outline-accent btn-sm">
+                                    <span>Reset MFA</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="text-muted-sm">Current Admin</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
